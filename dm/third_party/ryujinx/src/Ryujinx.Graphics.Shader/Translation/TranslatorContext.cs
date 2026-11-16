@@ -312,6 +312,7 @@ namespace Ryujinx.Graphics.Shader.Translation
                         Options.TargetApi,
                         Options.TargetLanguage,
                         Definitions.Stage,
+                        Options.Flags.HasFlag(TranslationFlags.Ampere),
                         ref usedFeatures);
 
                     Optimizer.RunPass(context);
@@ -320,6 +321,9 @@ namespace Ryujinx.Graphics.Shader.Translation
 
                 funcs[i] = new Function(cfg.Blocks, $"fun{i}", false, inArgumentsCount, outArgumentsCount);
             }
+
+            // nxnative: after the lowering passes, on the shared memory accesses the code generator will see, with every function translated (a call follows its callee)
+            SharedMemoryFence.RunPass(funcs, functions.Length, hfm, Definitions.Stage, usedFeatures);
 
             resourceManager.UnifyArrayTypes(funcs);   // nxnative
 
@@ -402,6 +406,7 @@ namespace Ryujinx.Graphics.Shader.Translation
 
             resourceManager.UniformBounds = Options.Flags.HasFlag(TranslationFlags.MetalUniformBounds);   // nxnative: before any uniform slot gets its binding
             resourceManager.BufferImageBias = Options.Flags.HasFlag(TranslationFlags.MetalBufferImageBias);   // nxnative: see ResourceManager.NoteBufferImage
+            resourceManager.StorageBounds = Options.Flags.HasFlag(TranslationFlags.MetalStorageBounds);   // nxnative: before any storage buffer gets its binding
 
             if (IsTransformFeedbackEmulated)
             {
